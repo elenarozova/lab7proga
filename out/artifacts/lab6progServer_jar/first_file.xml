@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<labWorks>
+  <entry>
+    <key>4</key>
+    <LabWork>
+      <id>1</id>
+      <nameLabWork>gfds</nameLabWork>
+      <coordinates>
+        <X>3.0</X>
+        <Y>3</Y>
+      </coordinates>
+      <date>2026-03-27</date>
+      <minimalPoint>3.0</minimalPoint>
+      <difficulty>NORMAL</difficulty>
+      <Person>
+        <nameAuthor>3</nameAuthor>
+        <height>3.0</height>
+        <weight>3.0</weight>
+        <passportNumber>3</passportNumber>
+      </Person>
+    </LabWork>
+  </entry>
+  <entry>
+    <key>66</key>
+    <LabWork>
+      <id>2</id>
+      <nameLabWork>lkj</nameLabWork>
+      <coordinates>
+        <X>45.0</X>
+        <Y>435</Y>
+      </coordinates>
+      <date>2026-03-27</date>
+      <minimalPoint>435.0</minimalPoint>
+      <difficulty>NORMAL</difficulty>
+      <Person>
+        <nameAuthor>345</nameAuthor>
+        <height>435.0</height>
+        <weight>45.0</weight>
+        <passportNumber>45</passportNumber>
+      </Person>
+    </LabWork>
+  </entry>
+</labWorks>
