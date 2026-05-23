@@ -16,12 +16,17 @@ public class PrintFieldDescendingAuthor implements server.interfaces.Comands {
     @Override
     public ResponsePacket implementCommand(String[] args, LabWork labWork, Socket clientChannel, String login, String pw) {
         Map<Integer, LabWork> laba = Server.colman.getLabWork();
-        if(laba.size()>0) {
-            ArrayList<Person> uniqueAuthor = laba.values().stream()
-                    .map(LabWork::getAuthor)
-                    .distinct()
-                    .collect(Collectors.toCollection(ArrayList::new));
-            uniqueAuthor.sort((el1,el2) -> -el1.compareTo(el2));
+        ArrayList<Person> uniqueAuthor=null;
+        synchronized (laba) {
+            if (laba.size() > 0) {
+                uniqueAuthor = laba.values().stream()
+                        .map(LabWork::getAuthor)
+                        .distinct()
+                        .collect(Collectors.toCollection(ArrayList::new));
+            }
+        }
+        if (uniqueAuthor!=null) {
+            uniqueAuthor.sort((el1, el2) -> -el1.compareTo(el2));
             return new ResponsePacket("Уникальные значения author: ", uniqueAuthor);
         }
         return new ResponsePacket("Коллекция пуста", null);

@@ -1,6 +1,7 @@
 package server.managers;
 
 import data.LabWork;
+import server.Server;
 
 import java.util.Collections;
 import java.util.Date;
@@ -17,7 +18,11 @@ public class CollectionManager {
     }
 
     public void insert(Integer id, LabWork lab) {
-    labWork.put(id, lab);
+        if (lab == null) {
+            Server.logger.error("Попытка добавить null по ключу {}", id);
+            return;  // Или выбросить исключение
+        }
+        labWork.put(id, lab);
     }
 
     public Map<Integer, LabWork> getLabWork() {

@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Base64;
 import java.util.Properties;
 
 public class PasswdManager {
@@ -24,8 +25,7 @@ public class PasswdManager {
         try {
             MessageDigest md = MessageDigest.getInstance("MD2");
             byte[] hash = md.digest((PAPER+pw+SALT).getBytes());
-            String secret = new String(hash, StandardCharsets.UTF_8);
-            return secret;
+            return Base64.getEncoder().encodeToString(hash);
         } catch (NoSuchAlgorithmException e) {
             return null;
         }

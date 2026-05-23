@@ -38,13 +38,23 @@ public class ParserManagerServer {
     }
     public ResponsePacket parseCommand(CommandPacket comPac, Socket client){
         String command_name = comPac.getType();
+        if (!dbman.repeatConnect()) {
+            Server.logger.error("Не удалось подключиться к БД");
+            return new ResponsePacket("База данных не доступна", null);
+        }
+
+        // 2. ПОТОМ проверяем и создаем таблицы
+        if (!dbman.checkAndCreateTables()) {
+            Server.logger.error("Не удалось проверить/создать таблицы");
+            return new ResponsePacket("Ошибка инициализации базы данных", null);
+        }
         if (!command_name.equals("login") && !command_name.equals("registration")){
             if (!dbman.repeatConnect()) {
                 return new ResponsePacket("База данных не доступна", null);
             }
             if (!dbman.checkUserPassword(comPac.getLog(),comPac.getPassword())){
                 Server.logger.error("Пароль не совпал с необходимым");
-                return new ResponsePacket("Пароль не совпадает с необходимым", null);
+                return new ResponsePacket("Пароль не совпадает с необходимым", 9000);
             }
         }
 

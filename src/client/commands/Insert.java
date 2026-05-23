@@ -23,7 +23,7 @@ public class Insert implements Comands {
             }
         }
         String[] key ={ String.valueOf(idi)};
-        LabWork lab = new LabWork.Builder().doLab();
+        LabWork lab = new LabWork.Builder(login).doLab();
         return new CommandPacket("insert", key, lab,  login,  pw);
     }
 

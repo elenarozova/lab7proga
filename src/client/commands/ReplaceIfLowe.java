@@ -33,7 +33,7 @@ public class ReplaceIfLowe implements Comands {
                 }
             }
             String[] key = {String.valueOf(idi)};
-            LabWork lab = new LabWork.Builder().doLab();
+            LabWork lab = new LabWork.Builder(login).doLab();
             return new CommandPacket("replace_if_lowe", key, lab,  login,  pw);
     }
 }

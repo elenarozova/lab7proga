@@ -10,7 +10,7 @@ public class RemoveGreater implements Comands {
     public CommandPacket implementCommand(String[] args, String login, String pw) {
         if (args.length == 0) {
             Client.inout.write("Введите элемент, с которым будут сравниваться другие");
-            LabWork lab = new LabWork.Builder().doLab();
+            LabWork lab = new LabWork.Builder(login).doLab();
             return new CommandPacket("remove_greater", null, lab,  login,  pw);
         } else {
             Client.inout.write("У этой команды нет параметров");

@@ -23,7 +23,7 @@ public class Update implements Comands {
         try {
             Integer key = Integer.parseInt(keyStr);
             String[] keys = {(String) keyStr};
-            LabWork labWork = new LabWork.Builder().doLab();
+            LabWork labWork = new LabWork.Builder(login).doLab();
             return new CommandPacket("update",keys, labWork,  login,  pw);
         } catch (NumberFormatException e) {
             Client.inout.write("Ключи являются типом int");

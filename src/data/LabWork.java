@@ -26,6 +26,7 @@ public class LabWork implements Comparable<LabWork>, Serializable {
     private double minimalPoint; //Значение поля должно быть больше 0
     private Difficulty difficulty; //Поле может быть null
     private Person author;//Поле не может быть null
+    private String login;
 
 
     private LabWork(Builder builder){
@@ -36,6 +37,7 @@ public class LabWork implements Comparable<LabWork>, Serializable {
         minimalPoint = builder.minimalPoint;
         difficulty = builder.difficulty;
         author = builder.author;
+        login = builder.login;
     }
 
 
@@ -47,8 +49,9 @@ public class LabWork implements Comparable<LabWork>, Serializable {
         double minimalPoint ; //Значение поля должно быть больше 0
         Difficulty difficulty; //Поле может быть null
         Person author;
+        String login;
 
-        public Builder(){
+        public Builder(String loGin){
             id = Generate.generateId();//Поле не может быть null, Значение поля должно быть больше 0, Значение этого поля должно быть уникальным, Значение этого поля должно генерироваться автоматически
             name = setName(); //Поле не может быть null, Строка не может быть пустой
             coordinates = new Coordinates(); //Поле не может быть null
@@ -56,6 +59,7 @@ public class LabWork implements Comparable<LabWork>, Serializable {
             minimalPoint = setMinimalPoint(); //Значение поля должно быть больше 0
             difficulty = setDifficult(); //Поле может быть null
             author = new Person();
+            login = loGin;
         }
         public Builder(boolean n){}
 
@@ -89,6 +93,10 @@ public class LabWork implements Comparable<LabWork>, Serializable {
         }
         public Builder authorS(Person author){
             this.author= author;
+            return this;
+        }
+        public Builder loginS(String login){
+            this.login = login;
             return this;
         }
 
@@ -179,6 +187,10 @@ public class LabWork implements Comparable<LabWork>, Serializable {
         return difficulty;
     }
 
+    public String getLogin() {
+        return login;
+    }
+
     @Override
     public String toString() {
         return " | "
@@ -189,7 +201,7 @@ public class LabWork implements Comparable<LabWork>, Serializable {
                 + " | " + minimalPoint
                 + " | " + difficulty
                 + " | " + author.toString()
-                + " | ";
+                + " | " + login;
     }
 
     @Override

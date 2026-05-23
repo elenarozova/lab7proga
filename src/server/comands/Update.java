@@ -7,18 +7,32 @@ import server.Server;
 import server.interfaces.Comands;
 
 import java.net.Socket;
+import java.util.Map;
 
 public class Update implements Comands {
     @Override
     public ResponsePacket implementCommand(String[] args, LabWork labWork, Socket clientChannel, String login, String pw) {
-        LabWork laba = labWork;
-        laba.setId(Generate.generateId());
-        Integer key = Integer.parseInt(args[0]);
-        if (Server.colman.contains(key)){
-            Server.colman.getLabWork().replace(key,labWork);
-            return new ResponsePacket("Значение коллекции, ключ которой - " + key + ", было заменено.", null);
+        if (labWork==null){
+            return new ResponsePacket("Ошибка: Не передана лабораторная работа для сравнения", null);
         }
-        return new ResponsePacket("Значения под ключом " + key + " не существует.",null);
+        Integer key;
+        try {
+            key = Integer.parseInt(args[0]);
+        } catch (Exception e) {
+            return new ResponsePacket("Ошибка: Ключ должен быть целым числом.", null);
+        }
+        Map<Integer, LabWork> labaMap = Server.colman.getLabWork();
+        if (Server.dbman.update(key, labWork, login)) {
+            labaMap.replace(key, labWork);
+            return new ResponsePacket("Значение коллекции, ключ которой - " + key + ", было заменено.", null);
+        } else {
+            synchronized (labaMap) {
+                if (labaMap.containsKey(key)) {
+                    return new ResponsePacket("Объект под ключом " + key + " не ваш, у вас нет прав его менять", null);
+                }
+            }
+            return new ResponsePacket("Объекта с данным ключом в коллекции не найдено", null);
+        }
     }
 
     @Override

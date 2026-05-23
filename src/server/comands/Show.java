@@ -7,16 +7,21 @@ import server.interfaces.Comands;
 
 import java.net.Socket;
 import java.util.Map;
+import java.util.TreeMap;
 
 public class Show implements Comands {
 
     @Override
     public ResponsePacket implementCommand(String[] args, LabWork labWork, Socket clientChannel, String login, String pw) {
-        Map<Integer,LabWork> labWorkMap = Server.colman.getLabWork();
-        if (labWorkMap.size() == 0){
-            return new ResponsePacket("В коллекции нет объектов", null);
+        Map<Integer, LabWork> labWorkMap = Server.colman.getLabWork();
+        Map<Integer, LabWork> snapshot;
+        synchronized (labWorkMap) {
+            if (labWorkMap.isEmpty()) {
+                return new ResponsePacket("В коллекции нет объектов", null);
+            }
+            snapshot = new TreeMap<>(labWorkMap);
         }
-        return  new ResponsePacket("Объекты коллекции:", labWorkMap);
+        return new ResponsePacket("Объекты коллекции:", snapshot);
     }
 
 

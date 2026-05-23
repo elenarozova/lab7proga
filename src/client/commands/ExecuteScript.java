@@ -39,6 +39,7 @@ public class ExecuteScript implements Comands {
             }
         }
         Client.inout.stopFileReading(filename);
+
         if (!hadError) {
             Client.inout.setScriptError(false);
         }

@@ -103,6 +103,7 @@ public class InputOutputManage {
         if (!scannerStack.isEmpty()) {
             fileScan = scannerStack.pop();
             readFromFile = fileReadingStack.pop();
+            scannerStack.clear();
         } else {
             fileScan = null;
             readFromFile = false;

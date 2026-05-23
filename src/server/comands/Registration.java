@@ -12,6 +12,7 @@ import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.util.Base64;
 
 public class Registration implements Comands {
     @Override
@@ -26,9 +27,8 @@ public class Registration implements Comands {
                     """;
 
                 PreparedStatement ps = connect.prepareStatement(insertUser);
-                byte[] byteSalt = new byte[8];
-                new SecureRandom().nextBytes(byteSalt);
-                String salt = new String(byteSalt, StandardCharsets.UTF_8);
+                byte[] byteSalt = new byte[16];
+                String salt = Base64.getEncoder().encodeToString(byteSalt);
                 String hashPassword = PasswdManager.doSecret(pw,salt);
                 ps.setString(1, login);
                 ps.setString(2, hashPassword);
@@ -38,7 +38,14 @@ public class Registration implements Comands {
                 return new ResponsePacket("Пользователь зарегистрирован", 1);
 
         } catch (SQLException e) {
-            return new ResponsePacket("Ошибка в регистрации", null);
+            return new ResponsePacket("Ошибка в регистрации ", null);
         }
+    }
+
+
+
+    @Override
+    public String toString() {
+        return "";
     }
 }

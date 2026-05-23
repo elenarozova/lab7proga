@@ -1,1 +1,1 @@
-create database 'labWork';
+drop database 'labwork';

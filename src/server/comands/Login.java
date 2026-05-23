@@ -32,7 +32,7 @@ public class Login implements Comands {
                 String salt = rs.getString("salt");
                 String checkHash = PasswdManager.doSecret(pw,salt);
                 if (passHash.equals(checkHash)){
-                    Server.logger.info("Успешый вход {}",login);
+                    Server.logger.info("Успешный вход {}",login);
                     return new ResponsePacket("Успешно вошли в аккаунт", 1);
                 } else {
                     return new ResponsePacket("Неверный пароль", null);
@@ -46,5 +46,10 @@ public class Login implements Comands {
             return new ResponsePacket("Ошибка в регистрации", null);
         }
 
+    }
+
+    @Override
+    public String toString() {
+        return  "";
     }
 }

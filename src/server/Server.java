@@ -17,7 +17,7 @@ public class Server {
     private static ConnectModule conMud;
     public static ResponseManager responseMan = new ResponseManager();
     public static CollectionManager colman = new CollectionManager();
-    public static DatabaseManager dbman = new DatabaseManager();
+    public static DatabaseManager dbman = DatabaseManager.getInstance();
 
     private static String filename = "file.xml";
     private static String filenameCSV = "file.csv";
@@ -50,12 +50,13 @@ public class Server {
 
                     if (input.equalsIgnoreCase("exit")) {
                         Server.logger.info("Отключение сервера");
+                        if (conMud != null) {
+                            conMud.stop();
+                        }
                         System.exit(0);
                     } else if (input.equalsIgnoreCase("help")) {
                         Server.logger.info("help - справка");
                         Server.logger.info("exit - завершить работу сервера");
-                        Server.logger.info("save - сохранить коллекцию");
-                        Server.logger.info("saveCSV - сохранить коллекцию в CSV");
                     }
                 }
             } catch (NoSuchElementException e) {

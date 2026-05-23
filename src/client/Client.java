@@ -70,17 +70,37 @@ public class Client {
         if (commandPacket != null ) {
             try {
                 ResponsePacket responsePacket = connectManager.sendCommand(commandPacket);
-                if (responsePacket.getData() != null) {
+                if (responsePacket.getMessage() != null ) {
+                    if (responsePacket.getData()!=null) {
+                        if (responsePacket.getData().equals(9000)) {
+                            Client.inout.write("Хотите ли вы перезайти в аккаунт или заново зарегистрироваться? Yes/No");
+                            String ans = CheckValues.checkValuesNull("ответ").toLowerCase();
+                            if (ans.equals("yes")) {
+                                entryAccount();
+                                return;
 
-                    if (commandPacket.getType() == "show" || commandPacket.getType() == "filter_less_than_minimal_point"){
-                        Map<Integer, LabWork> labWorkMap = (Map<Integer, LabWork>) responsePacket.getData();
+                            }
+                        }
+                    }
+                    if (commandPacket.getType().equals("show") || commandPacket.getType().equals("filter_less_than_minimal_point")){
+                        if (responsePacket.getData()!=null) {
+                            Map<Integer, LabWork> labWorkMap = (Map<Integer, LabWork>) responsePacket.getData();
 
-                        for (Integer i : labWorkMap.keySet()) {
-                            Client.inout.write(i + ": " + labWorkMap.get(i).toString());
+                            for (Integer i : labWorkMap.keySet()) {
+                                LabWork lab = labWorkMap.get(i);
+                                if (i != null && lab!=null) {
+                                    Client.inout.write(i + ": " + labWorkMap.get(i).toString());
+                                }
+                            }
                         }
 
                     } else {
-                        Client.inout.write(responsePacket.getData().toString());
+                        if (responsePacket.getMessage()!=null){
+                            Client.inout.write(responsePacket.getMessage());
+                        }
+                        if (responsePacket.getData()!=null ){
+                            Client.inout.write(responsePacket.getData().toString());
+                        }
                     }
                 }
             } catch (NullPointerException e ){
@@ -131,7 +151,7 @@ public class Client {
         ResponsePacket responsePacket = connectManager.sendCommand(comPac);
         if (responsePacket.getData()!=null){
             Client.lgn = logn;
-            Client.pw = pw;
+            Client.pw = passw;
             inout.write("Вы вошли в аккаунт");
             return true;
         }

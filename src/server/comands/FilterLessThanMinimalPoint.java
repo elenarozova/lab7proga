@@ -14,9 +14,16 @@ import java.util.stream.Collectors;
 public class FilterLessThanMinimalPoint implements Comands {
     @Override
     public ResponsePacket implementCommand(String[] args, LabWork labWork, Socket clientChannel, String login, String pw) {
-        Double minPoint = Double.parseDouble(args[0]);
+        Double minPoint;
+        try {
+            minPoint = Double.parseDouble(args[0]);
+        } catch (Exception e) {
+            return new ResponsePacket("Ошибка: Неверный формат аргумента. Ожидалось число.", null);
+        }
         Map<Integer,LabWork>  lab = Server.colman.getLabWork();
-        Map<Integer,LabWork> filter = lab.entrySet().stream()
+        Map<Integer,LabWork> filter;
+        synchronized (lab){
+         filter = lab.entrySet().stream()
                 .filter(l -> l.getValue().getMinimalPoint()<minPoint)
                 .collect(Collectors.toMap(
                         Map.Entry::getKey,
@@ -24,6 +31,7 @@ public class FilterLessThanMinimalPoint implements Comands {
                         (v1,v2)->v1,
                         TreeMap::new
                 ));
+        }
         return new ResponsePacket("Отфильтрованная коллекция:", filter);
     }
     @Override

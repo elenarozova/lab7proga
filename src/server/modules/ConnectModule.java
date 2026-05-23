@@ -39,11 +39,12 @@ public class ConnectModule {
     public void run() {
         try {
             start();
+            if (socket==null){return;}
             while (true) {
                 try {
                     Socket clientSocket = connectToClient();
-                    READ.submit(
-                            () -> {
+                    if (clientSocket==null){continue;}
+                    READ.submit(() -> {
                                 try {
                                     CommandPacket command = Server.responseMan.get(clientSocket);
 
@@ -53,6 +54,8 @@ public class ConnectModule {
                                         WRITE.submit(() -> {
                                             try {
                                                 new SendingManager().send(clientSocket, response);
+                                            }catch (Exception e) {
+                                                Server.logger.error("Ошибка при отправке ответа: " + e.getMessage());
                                             } finally {
                                                 closeSocket(clientSocket);
                                             }
@@ -60,7 +63,7 @@ public class ConnectModule {
                                     }).start();
 
                                 } catch (Exception e) {
-                                    Server.logger.info("bebebe");
+                                    Server.logger.info("Ошибка при чтении данных от клиента");
                                     closeSocket(clientSocket);
                                 }
                             });
@@ -69,6 +72,7 @@ public class ConnectModule {
                     break;
                 }
             }
+            stop();
         } catch (Exception e) {
             Server.logger.error("Порт занят");
         }
@@ -88,22 +92,28 @@ public class ConnectModule {
         return null;
     }
 
-    private void stop() {
+    public void stop() {
         try {
             Server.logger.info("Сервер останавливается");
-            if (socket == null) {
+            if (socket == null  && !socket.isClosed()) {
                 socket.close();
                 Server.logger.info("Сервер был остановлен");
             }
+            READ.shutdown();
+            WRITE.shutdown();
+            Server.logger.info("Пулы потоков остановлены");
+            if (dbman != null) {
+                dbman.close();
+            }
         } catch (IOException e) {
-            Server.logger.warn("Не получилось остановить сервер");
+            Server.logger.warn("Не получилось корректно остановить сервер: " + e.getMessage());
         }
     }
 
 
     private void closeSocket(Socket s) {
         try {
-            if (s != null) s.close();
+            if (s != null) {s.close();}
         } catch (IOException ignored) {
         }
     }

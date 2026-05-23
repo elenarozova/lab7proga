@@ -16,12 +16,17 @@ public class PrintUniqueAuthor implements server.interfaces.Comands {
     @Override
     public ResponsePacket implementCommand(String[] args, LabWork labWork, Socket clientChannel, String login, String pw) {
         Map<Integer, LabWork> laba = Server.colman.getLabWork();
-        if(laba.size()>0) {
-            List<Person> uniqueAuthor = laba.values().stream()
-                    .map(LabWork::getAuthor)
-                    .distinct()
-                    .toList();
-            return new ResponsePacket("Уникальные значения author: ", uniqueAuthor);
+        List<Person> uniqueAuthor=null;
+        synchronized (laba) {
+            if (laba.size() > 0) {
+                uniqueAuthor = laba.values().stream()
+                        .map(LabWork::getAuthor)
+                        .distinct()
+                        .toList();
+            }
+            if (uniqueAuthor!=null){
+                return new ResponsePacket("Уникальные значения author: ", uniqueAuthor);
+            }
         }
         return new ResponsePacket("Коллекция пуста", null);
     }

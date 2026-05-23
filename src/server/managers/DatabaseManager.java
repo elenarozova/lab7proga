@@ -31,8 +31,6 @@ public class DatabaseManager {
             createTableDB();
         } catch (SQLException e) {
             Server.logger.error("База данных не инициализированна");
-            Server.logger.error("Ошибка БД: " + e.getMessage());
-            e.printStackTrace();
         } catch (RuntimeException e) {
             Server.logger.error("Ошибка инициализации БД {}", e.getMessage());
         }
@@ -68,12 +66,13 @@ public class DatabaseManager {
         return instance;
     }
     private void connectDB() throws SQLException {
+        String url = String.format("jdbc:postgresql://%s:%s/%s", DB_HOST, DB_PORT, DB_NAME);
         try {
             Class.forName("org.postgresql.Driver");
         } catch (ClassNotFoundException e) {
             Server.logger.error("Не подключил библиотеку");
         }
-        String url = String.format("jdbc:postgresql://%s:%s/%s", DB_HOST, DB_PORT, DB_NAME);
+
 
         try {
             connection = DriverManager.getConnection(url, DB_USER, DB_PASSWORD);
@@ -92,6 +91,7 @@ public class DatabaseManager {
         }
     }
     private void createDB() throws SQLException {
+
         String url = String.format("jdbc:postgresql://%s:%s/", DB_HOST, DB_PORT);
 
         try {
@@ -120,21 +120,6 @@ public class DatabaseManager {
 
         Server.logger.info("Таблица users создана");
 
-        String checkEnumExist = "select 1 from pg_type where typname = 'difficulties';";
-        ResultSet rs = s.executeQuery(checkEnumExist);
-
-        if (!rs.next()) {
-            String creatDifficults = """
-                create type difficulties as enum (
-                    'EASY','NORMAL', 'HARD','IMPOSSIBLE','INSANE'
-                );
-                """;
-            s.execute(creatDifficults);
-            Server.logger.info("Enum difficulty был создан");
-        } else {
-            Server.logger.info("Enum difficulty уже существует");
-        }
-        rs.close();
 
         String creatLabWorkTable = """
                 create table if not exists LabWork (
@@ -145,7 +130,7 @@ public class DatabaseManager {
                     y bigint check (y > -991),
                     creationDate timestamp not null default current_timestamp,
                     minimalPoint double precision check (minimalPoint > 0),
-                    difficulty difficulties not null,
+                    difficulty text not null,
                     namePerson text not null,
                     height double precision check (height > 0),
                     weight double precision check (weight > 0),
@@ -158,13 +143,14 @@ public class DatabaseManager {
 
     };
 
-    public synchronized Integer addDB(int keys,LabWork lab, String author){
+    public synchronized Integer add(int keys,LabWork lab, String author){
         checkConnection();
+        checkAndCreateTables();
         try{
             String addLabwork = """
                     insert into LabWork (name,x,y, minimalPoint, difficulty, namePerson, height, weight,passportID,author,keys)
-                    values (?,?,?,?,?,?,?,?,?)
-                    returning id, creationDate;
+                    values (?,?,?,?,?,?,?,?,?,?,?)
+                    returning keys;
                     """;
             PreparedStatement ps = connection.prepareStatement(addLabwork);
 
@@ -172,7 +158,7 @@ public class DatabaseManager {
             ps.setFloat(2, lab.getCoordinates().getX());
             ps.setLong(3, lab.getCoordinates().getY());
             ps.setDouble(4, lab.getMinimalPoint());
-            ps.setObject(5, lab.getDifficulty().name(), java.sql.Types.OTHER);
+            ps.setString(5,lab.getDifficulty().toString());
             ps.setString(6, lab.getAuthor().getName());
             ps.setDouble(7, lab.getAuthor().getHeight());
             ps.setDouble(8, lab.getAuthor().getWeight());
@@ -181,9 +167,8 @@ public class DatabaseManager {
             ps.setInt(11, keys);
             ResultSet rs = ps.executeQuery();
             if (rs.next()) {
-                Integer id = rs.getInt("id");
-                Timestamp creationDate = rs.getTimestamp("creationDate");
-                Server.logger.info("Элемент с ID {} успешно добавлен в БД {}", id, creationDate);
+                Integer id = rs.getInt("keys");
+                Server.logger.info("Элемент с ID {} успешно добавлен в БД ", id);
                 return id;
             }
             return null;
@@ -197,8 +182,9 @@ public class DatabaseManager {
     }
 
 
-    public synchronized void updateDb(int keys, LabWork lab, String author){
+    public synchronized boolean update(int keys, LabWork lab, String author){
         checkConnection();
+        checkAndCreateTables();
         String updateLabWork = """
                 update LabWork set
                 name=?,
@@ -219,7 +205,7 @@ public class DatabaseManager {
             ps.setFloat(2, lab.getCoordinates().getX());
             ps.setLong(3, lab.getCoordinates().getY());
             ps.setDouble(4, lab.getMinimalPoint());
-            ps.setObject(5, lab.getDifficulty().name(), java.sql.Types.OTHER);
+            ps.setString(5,lab.getDifficulty().toString());
             ps.setString(6, lab.getAuthor().getName());
             ps.setDouble(7, lab.getAuthor().getHeight());
             ps.setDouble(8, lab.getAuthor().getWeight());
@@ -230,37 +216,47 @@ public class DatabaseManager {
 
             if (rows > 0) {
                 Server.logger.info("Лабораторная {} обновлёна ", keys);
+                return true;
             } else {
                 Server.logger.debug("Лабораторная {} не найдена ", keys);
+                return false;
             }
 
         } catch (SQLException e) {
             Server.logger.error("Ошибка при sql запросе: {}", e.getMessage());
+            return false;
         }
 
     }
 
-    public synchronized void deleteDB(int keys){
+    public synchronized boolean delete(int keys, String author){
         checkConnection();
+        checkAndCreateTables();
         String deleteLabWork = """
-                delete from LabWork where keys=?;
+                delete from LabWork where keys=? and author = ?;
                 """;
         try {
             PreparedStatement ps = connection.prepareStatement(deleteLabWork);
             ps.setInt(1,keys);
+            ps.setString(2, author);
+
             int rows = ps.executeUpdate();
 
             if (rows > 0) {
                 Server.logger.info("Лабораторная {} удалён из БД", keys);
+                return true;
             } else {
-                Server.logger.info("Маршрут {} не найден в БД", keys);
+                Server.logger.info("Лабораторная {} не найден в БД", keys);
+                return false;
             }
         } catch (SQLException e) {
             Server.logger.error("Ошибка удаления: {}",e.getMessage());
+            return false;
         }
     }
     public synchronized void clearDB(String author){
         checkConnection();
+        checkAndCreateTables();
         String clearLabWork = "delete from LabWork where author=?;";
         try{
             PreparedStatement ps = connection.prepareStatement(clearLabWork);
@@ -274,6 +270,7 @@ public class DatabaseManager {
 
     public LabWork getLDB(int keys, String author){
         checkConnection();
+        checkAndCreateTables();
         String getLabWork = """
                 select * from LabWork where keys=? and author=?;
                 """;
@@ -292,6 +289,7 @@ public class DatabaseManager {
                         .minimalPointS(rs.getDouble("minimalPoint"))
                         .difficultS(Difficulty.valueOf(rs.getString("difficulty")))
                         .authorS(new Person(rs.getString("namePerson"), rs.getDouble("height"), rs.getDouble("weight"), rs.getString("passportID")))
+                        .loginS(rs.getString("author"))
                         .doLab();
                 Server.logger.info("Лабораторная {} получена", keys);
                 return lab;
@@ -308,7 +306,10 @@ public class DatabaseManager {
     }
 
     public TreeMap<Integer, LabWork> getDB(){
-        checkConnection();
+        if (connection==null){
+            Server.logger.error("База данных не подключена");
+            return new TreeMap<Integer, LabWork>();
+        }
 
         String getLabWork = """
                 select * from LabWork order by keys;
@@ -327,6 +328,7 @@ public class DatabaseManager {
                         .minimalPointS(rs.getDouble("minimalPoint"))
                         .difficultS(Difficulty.valueOf(rs.getString("difficulty")))
                         .authorS(new Person(rs.getString("namePerson"), rs.getDouble("height"), rs.getDouble("weight"), rs.getString("passportID")))
+                        .loginS(rs.getString("author"))
                         .doLab();
                 labWorkMap.put(rs.getInt("keys"),lab);
             }
@@ -341,17 +343,20 @@ public class DatabaseManager {
     private void checkConnection(){
         if (connection==null){
             Server.logger.error("База данных не подключена");
+            repeatConnect();
         }
     }
     public synchronized boolean repeatConnect() {
         try {
             if (connection == null || connection.isClosed()) {
                 connectDB();
+                checkAndCreateTables();
                 return true;
             }
             if (!connection.isValid(3)) {
                 Server.logger.debug("Соединение невалидно, переподключаюсь...");
                 connectDB();
+                checkAndCreateTables();
                 return true;
             }
             return true;
@@ -359,6 +364,7 @@ public class DatabaseManager {
             Server.logger.error("Не удалось проверить/восстановить соединение: {}", e.getMessage());
             try {
                 connectDB();
+                checkAndCreateTables();
                 return true;
             } catch (SQLException ex) {
                 Server.logger.error("БД недоступна после попытки переподключения");
@@ -416,6 +422,101 @@ public class DatabaseManager {
             }
             return false;
         }
+    }
+    public void close() {
+        try {
+            if (connection != null && !connection.isClosed()) {
+                connection.close();
+                Server.logger.info("Соединение с БД закрыто");
+            }
+        } catch (SQLException e) {
+            Server.logger.info("Ошибка закрытия БД: {}", e.getMessage());
+        }
+    }
+
+    public synchronized boolean checkAndCreateTables() {
+
+        if (connection == null) {
+            Server.logger.error("connection == null");
+            return false;
+        }
+
+        try {
+            try (Statement stmt = connection.createStatement()) {
+                stmt.executeQuery("SELECT 1 FROM labwork LIMIT 1");
+                stmt.executeQuery("select 1 from users limit 1");
+                return true;
+            }
+        } catch (SQLException e) {
+
+            if ("42P01".equals(e.getSQLState())) {
+                try {
+                    createTableDB();
+                    restoreDataFromCollection();
+                    Server.logger.info("Таблицы созданы");
+                    return true;
+                } catch (SQLException ex) {
+                    Server.logger.error("Ошибка создания: {}", ex.getMessage());
+                    ex.printStackTrace();
+                    return false;
+                }
+            } else {
+                Server.logger.error( e.getSQLState());
+                return false;
+            }
+        }
+    }
+    private synchronized void restoreDataFromCollection() {
+        Map<Integer, LabWork> collection = Server.colman.getLabWork();
+
+        if (collection.isEmpty()) {
+            Server.logger.info("Коллекция пуста, нечего восстанавливать");
+            return;
+        }
+
+        Server.logger.info("Восстановление {} объектов из коллекции в БД", collection.size());
+
+        int restoredCount = 0;
+        for (Map.Entry<Integer, LabWork> entry : collection.entrySet()) {
+            Integer key = entry.getKey();
+            LabWork lab = entry.getValue();
+
+            if (lab == null) {
+                Server.logger.warn("Null объект с ключом {}, пропускаю", key);
+                continue;
+            }
+
+            String author = lab.getLogin() != null ? lab.getLogin() : "unknown";
+
+            try {
+                String insertSql = """
+                insert into LabWork (keys, name, x, y, minimalPoint, difficulty, 
+                                    namePerson, height, weight, passportID, author)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """;
+
+                PreparedStatement ps = connection.prepareStatement(insertSql);
+                ps.setInt(1, key);
+                ps.setString(2, lab.getName());
+                ps.setFloat(3, lab.getCoordinates().getX());
+                ps.setLong(4, lab.getCoordinates().getY());
+                ps.setDouble(5, lab.getMinimalPoint());
+                ps.setString(6,lab.getDifficulty().toString());
+                ps.setString(7, lab.getAuthor().getName());
+                ps.setDouble(8, lab.getAuthor().getHeight());
+                ps.setDouble(9, lab.getAuthor().getWeight());
+                ps.setString(10, lab.getAuthor().getPassportID());
+                ps.setString(11, author);
+
+                ps.executeUpdate();
+                restoredCount++;
+
+            } catch (SQLException e) {
+                Server.logger.error("Ошибка восстановления ключа {}: {}", key, e.getMessage());
+            }
+        }
+
+        Server.logger.info("Восстановлено {} объектов в БД", restoredCount);
     }
 
 }
